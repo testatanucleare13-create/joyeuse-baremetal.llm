@@ -1,6 +1,6 @@
 # ROADMAP — baremetal.llm on Xiaomi Redmi Note 9 Pro (joyeuse)
 
-**Project status:** M1 complete with limitations and frozen; M2 complete; M3 partial/in progress with runtime evidence outstanding; M4 in progress (M4.1 host-side model frozen with limitations, M4.2 research in progress); device bring-up not authorized
+**Project status:** M1 complete with limitations and frozen; M2 complete; M3 partial/in progress with runtime evidence outstanding; M4 in progress (M4.1 host-side model host-validated and approved with limitations, M4.2 host-side counter/time model implemented with hardware backend blocked); device bring-up not authorized
 **Target:** Xiaomi Redmi Note 9 Pro, codename `joyeuse`
 **SoC target:** Qualcomm Snapdragon 720G (SM7125 family; confirm exact board/revision from the device)
 **Upstream:** https://github.com/quanliew28/baremetal.llm
@@ -103,7 +103,7 @@ Exit criteria:
 
 #### M4.1 — GICv3 host-side architecture and interface
 
-**Status: COMPLETE — HOST-TESTED — INDEPENDENTLY REVIEWED — APPROVED WITH LIMITATIONS — FROZEN**
+**Status: HOST-VALIDATED — APPROVED WITH LIMITATIONS**
 
 This status applies only to the host-side descriptive model and validation.
 It does not verify hardware behavior, GIC runtime access, initialization,
@@ -118,16 +118,40 @@ Deliverables:
 
 This milestone does not implement a hardware driver or establish GIC runtime
 access, initialization, routing, ITS/LPI operation or payload usability.
+The host-side model and structural validation have been verified; host tests
+passed. GIC initialization is not implemented, no MMIO or hardware register
+access has been demonstrated, and no GIC validation on Joyeuse exists yet.
+This status does not declare completed Joyeuse hardware support.
+
+**F-02 — M4.1 independent review provenance: UNRESOLVED.**
+No original independent, reproducible review report has been recovered. The
+commit that introduced M4.1 is not proof of independent approval. The review
+history must not be rewritten retroactively, and current technical validation
+does not replace the missing historical proof.
+
+**F-03 — RuntimeObserved provenance: UNRESOLVED.**
+`RuntimeObserved` remains a caller-supplied label. Validation demonstrates
+structural properties of the data, not actual acquisition from the device.
+`ValidatedRuntime` does not attest hardware or hardware acquisition.
 
 #### M4.2 — ARM Generic Timer architecture research
 
-**Status: IN PROGRESS — ARCHITECTURE RESEARCH**
+**Status: IN PROGRESS — HOST-SIDE COUNTER/TIME MODEL IMPLEMENTED; HARDWARE BACKEND BLOCKED**
 
 Current work:
 - ARM Generic Timer architecture research.
 - Joyeuse evidence reconciliation.
-- Host-side API and validation design.
-- No Rust module or hardware driver implementation in this phase.
+- Hardware-independent counter/time API and deterministic host tests implemented in `platform/joyeuse/src/generic_timer.rs`.
+- Tick/ns conversions, explicit rounding, overflow behavior, intervals,
+  modulo-2^64 deadlines and deterministic mock source implemented host-side;
+  host tests passed.
+- Deadline semantics require intervals below 2^63 and the documented
+  monotonicity/elapsed-time conditions; modulo-2^64 ordering is not a
+  hardware counter claim.
+- Joyeuse physical counter width remains UNKNOWN.
+- AArch64 system-register backend remains BLOCKED; timer programming, interrupts and GIC integration are not implemented.
+- AArch64 backend remains BLOCKED until EL, security state, trap owner and
+  access controls are verified.
 
 Tasks:
 - Reconcile the merged joyeuse DT with exact source revisions and determine GICv3 resources/interrupt routing.
@@ -142,7 +166,7 @@ Exit criteria:
 
 ### DEVICE EVIDENCE COLLECTION — D1–D6
 
-**Line status:** independent evidence collection; D1 COMPLETE WITH TRANSCRIPT PROVENANCE LIMITATION — identity/environment acquisition recorded, but original transcript bytes unavailable for independent digest verification; D2 PARTIAL — LIVE DTB ACQUIRED — EVIDENCE DOCUMENTED — BOOTLOADER SELECTION/APPLICATION AND MEMORY OWNERSHIP UNKNOWN; D3 PARTIAL — CPU/MEMORY/IRQ EVIDENCE DOCUMENTED — MPIDR/MEMORY OWNERSHIP/PAYLOAD ROUTING UNKNOWN; D4 PARTIAL — D4.1–D4.6 COMPLETE WITH LIMITATIONS (research, evidence and host-side design only) — D3 CROSS-VALIDATION AND FREQUENCY DISCREPANCY UNRESOLVED; D5 PARTIAL — its own discrepancies and limits remain; D6 PARTIAL — provenance and cross-validation gaps remain.
+**Line status:** independent evidence collection; D1 COMPLETE WITH TRANSCRIPT PROVENANCE LIMITATION — identity/environment acquisition recorded, but original transcript bytes unavailable for independent digest verification; D2 PARTIAL — LIVE DTB ACQUIRED — EVIDENCE DOCUMENTED — BOOTLOADER SELECTION/APPLICATION AND MEMORY OWNERSHIP UNKNOWN; D3 PARTIAL — CPU/MEMORY/IRQ EVIDENCE DOCUMENTED — MPIDR/MEMORY OWNERSHIP/PAYLOAD ROUTING UNKNOWN; D4 PARTIAL — D4.1–D4.6 COMPLETE WITH LIMITATIONS (research, evidence and host-side design only) — D3 CROSS-VALIDATION AND FREQUENCY DISCREPANCY UNRESOLVED; D5 PARTIAL — its own discrepancies and limits remain; D6 PARTIAL — provenance and cross-validation gaps remain. F-01 is PARTIALLY RESOLVED: recovered M1/D2 DTB evidence documents GICD base `0x17a00000`, size `0x10000`, and GICR base `0x17a60000`, size `0x100000`; D5's `0x1000` value remains UNVERIFIED because the original transcript/raw `reg`/DTB/hash evidence is unavailable. This result does not generalize to every possible runtime DTB.
 
 This line collects evidence from the real Redmi Note 9 Pro Joyeuse through Android/Linux and ADB with root privileges, exclusively through read-only operations. It is independent from M1–M4.2 and does not change their statuses. It does not block host-side M4.2 research.
 
@@ -344,7 +368,7 @@ Do not execute peripheral write tests.
 
 #### D6 — Evidence Consolidation & Validation
 
-**Status:** PARTIAL — consolidation is recorded in `docs/D6-EVIDENCE-CONSOLIDATION.md`; original-acquisition provenance and cross-validation gaps remain. D6 is not complete.
+**Status:** PARTIAL — consolidation is recorded in `docs/D6-EVIDENCE-CONSOLIDATION.md`; original-acquisition provenance and cross-validation gaps remain. F-01 is PARTIALLY RESOLVED by the recovered M1/D2 DTB declaration of GICD `0x17a00000`/`0x10000` and GICR `0x17a60000`/`0x100000`; D5's `0x1000` report remains `UNVERIFIED` because its original transcript/raw `reg`/DTB/hash evidence is unavailable. This does not establish every possible runtime DTB. D6 is not complete.
 
 Consolidate:
 - original acquisitions;
@@ -518,8 +542,8 @@ Milestones proceed in order, gated by evidence and their exit criteria. Device o
 - [~] M3-B.8 — Validation recovery (`HOST VALIDATION RECOVERY RECORDED`; host checks reported passed after controlled recovery, but this does not retroactively change the original B7 result or establish device/runtime behavior)
 - M3 runtime completion remains INCOMPLETE and blocked on a trusted exact-boot-path source for complete memory inventory and payload ownership, valid entry-state evidence, and an authorized safe/recoverable device path. These are not established by host tests; device bring-up remains NOT AUTHORIZED.
 - [~] M4 — GIC/timer/UART (M4.1 host-side GIC architecture/interface complete; timer/UART and hardware driver work remain)
-- [x] M4.1 — GICv3 host-side architecture/interface (`COMPLETE — HOST-TESTED — INDEPENDENTLY REVIEWED — APPROVED WITH LIMITATIONS — FROZEN`; host-side model and validation only)
-- [~] M4.2 — ARM Generic Timer architecture research (`IN PROGRESS — ARCHITECTURE RESEARCH`; no Rust implementation yet)
+- [x] M4.1 — GICv3 host-side architecture/interface (`HOST-VALIDATED — APPROVED WITH LIMITATIONS`; model and structural validation verified; host tests passed; no GIC initialization/MMIO/hardware access/Joyeuse GIC validation)
+- [~] M4.2 — ARM Generic Timer architecture research (`IN PROGRESS — HOST-SIDE COUNTER/TIME MODEL IMPLEMENTED; HARDWARE BACKEND BLOCKED`; host-side conversion/deadline/mock implementation and tests; AArch64 backend blocked)
 - [ ] M5 — Display/input
 - [ ] M6 — Read-only storage and model loading
 - [ ] M7 — ARM64/NEON backend

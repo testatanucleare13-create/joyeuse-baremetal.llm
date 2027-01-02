@@ -181,8 +181,8 @@ Inaccessible paths do **not** prove that the corresponding kernel facility is di
 ### C.3 Interrupt and clock provider nodes
 
 - **PDC** `/soc/interrupt-controller@b220000`: compatible `qcom,pdc-atoll`, phandle `1`, `#interrupt-cells = 3`, `interrupt-parent = 0x19`, `reg = 0x0B220000`, size `0x400`.
-- **GIC** `/soc/interrupt-controller@17a00000`: compatible `arm,gic-v3`, phandle `0x19`, `#interrupt-cells = 3`, `reg = 0x17A00000` size `0x10000`; second region reported verbatim as `0x17A60000`, size `0x1000`.
-  *(**UNRESOLVED DISCREPANCY:** D5 live DT observation reports `0x1000`, whereas previous M1/D2/M4.1 documentation records `0x100000` [1 MiB]. Neither value is selected here pending verification against the original DTB evidence, and neither value authorizes MMIO.)*
+- **GIC** `/soc/interrupt-controller@17a00000`: compatible `arm,gic-v3`, phandle `0x19`, `#interrupt-cells = 3`, `reg = 0x17A00000` size `0x10000`; D5's textual session summary reports the second region as `0x17A60000`, size `0x1000`.
+  *(**F-01 — PARTIALLY RESOLVED:** the recovered M1/D2 DTB reports raw cells `17a00000 00010000 17a60000 00100000`, decoding under `/soc` one-cell address/size and identity `ranges` to GICR size `0x100000` (`DEVICE-OBSERVED-AS-DT`). D5's `0x1000` was introduced from a textual session summary; its original privileged transcript, raw `reg` dump, associated DTB and identifying hash were not found. The D5 value is `UNVERIFIED`, not independently reproducible. The M1/D2 result does not establish what every possible runtime DTB declares and neither declaration authorizes MMIO.)*
 - **Interrupt specifier interpretation rule:** A provider's `#interrupt-cells` describes interrupt specifiers **supplied by** that provider to its consumers; it does **not** automatically describe the provider node's own `interrupts` property. Interrupt-parent inheritance must be resolved explicitly for **pinctrl** (`0, 0xd0, 0`), **MDP** (`0, 0x53, 4`), and **SPMI** (`0, 0x1e1, 0`) before decoding their own interrupt properties.
 - **DSI interrupt discrepancy (`UNRESOLVED`):**
   - DSI interrupt parent: MDP phandle `0x2bb`
@@ -249,7 +249,7 @@ These are **not** equivalent:
 - A `driver` symlink proves Linux driver association at acquisition time, not that hardware is safe to reinitialize or take over.
 - No MMIO registers were read; no hardware was initialized or modified.
 - **No register address in this document may be treated as permission to map, read, write, or initialize hardware MMIO.**
-- Remaining unknowns include: raw-DT resolution of the `GICR` size discrepancy (`0x1000` vs `0x100000`), the DSI interrupt cell-count discrepancy (`#interrupt-cells = 1` vs raw `4, 0`), interrupt-parent inheritance for pinctrl/MDP/SPMI, physical UART exposure, exact display panel/framebuffer ownership, safe read-only storage access, regulator/GPIO/PMIC ownership, security-world state, and payload exception level (`EL`).
+- Remaining unknowns include: independent verification or provenance of D5's reported `GICR` size `0x1000` (the recovered M1/D2 DTB declares `0x100000`), the DSI interrupt cell-count discrepancy (`#interrupt-cells = 1` vs raw `4, 0`), interrupt-parent inheritance for pinctrl/MDP/SPMI, physical UART exposure, exact display panel/framebuffer ownership, safe read-only storage access, regulator/GPIO/PMIC ownership, security-world state, and payload exception level (`EL`).
 
 ---
 
@@ -259,14 +259,14 @@ These are **not** equivalent:
 1. D1 acquisition and identity/environment evidence documented; original transcript provenance limitation recorded. Independent verification against the original transcript bytes is unavailable and is not an automatic D5 blocker.
 2. Unprivileged and privileged read-only runtime evidence recorded separately with context and privacy redaction.
 3. Peripheral DT properties, provider nodes, and platform driver correlations documented without over-interpretation.
-4. Material discrepancies (`GICR` size, DSI interrupt cell count, interrupt-parent inheritance) explicitly tracked as resolved or unresolved.
+4. Material discrepancies (`GICR` size, DSI interrupt cell count, interrupt-parent inheritance) explicitly tracked with their evidence status, including partially resolved findings.
 5. Read-only safety boundaries respected (no MMIO, no writes, no SELinux/device changes).
 
 ### Completion decision
 D5 STATUS: PARTIAL.
 
 D5 remains partial because of its own unresolved technical discrepancies and evidence limitations, including:
-- GICR size discrepancy;
+- D5's GICR size `0x1000` report remains unverified against its original acquisition artifact; the M1/D2 DTB declaration of `0x100000` is documented separately under F-01;
 - DSI interrupt-cell discrepancy;
 - unresolved interrupt-parent inheritance;
 - unresolved USB sysfs hierarchy;

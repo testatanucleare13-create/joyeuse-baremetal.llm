@@ -57,9 +57,20 @@ The following are carried forward without speculative resolution:
    digest cannot be independently verified against the original bytes. This
    is a provenance limitation and does not invalidate the documented D1
    acquisition or observations.
-2. **GICR size:** D5's privileged transcript reports `0x1000`; M1 and M4.1
-   record `0x100000`. The original raw DT artifact is not consolidated here
-   for independent re-decoding. `UNRESOLVED`.
+2. **F-01 — GICR size: PARTIALLY RESOLVED.** The recovery investigation
+   reports the original M1/D2 `joyeuse-live.dtb` (607215 bytes,
+   SHA-256 `89f90ca9a7b834fc9e39323a73ffb92c624c43e26b4768ea448372091463aef4`)
+   recovered in two byte-identical copies. These are copies of one artifact,
+   not independent acquisitions. Its identifiers are `qcom,atoll-ab-idp`,
+   `ATOLL-AB`, and board ID `<0x50022 0x1>`. Reported raw `reg` cells are
+   `17a00000 00010000 17a60000 00100000`; `/soc` declares one address cell,
+   one size cell and identity `ranges`, decoding to GICD
+   `0x17a00000`/`0x10000` and GICR `0x17a60000`/`0x100000`.
+   `DEVICE-OBSERVED-AS-DT` therefore verifies the 1 MiB declaration in this
+   M1/D2 artifact only. D5's `0x1000` entered the documentation through the
+   textual session summary; the original privileged transcript, raw `reg`
+   dump, associated DTB and identifying hash are unavailable, so that value
+   remains `UNVERIFIED`. F-01 is not fully resolved.
 3. **DSI interrupt cells:** D5 records parent MDP `#interrupt-cells = 1` and
    raw DSI `interrupts = <4 0>`. No raw-DT proof resolving the mismatch is
    recorded. `UNRESOLVED`.
@@ -85,11 +96,15 @@ are present here. Where an original artifact or exact vendor source is absent,
 the corresponding interpretation remains limited or unknown.
 
 The evidence classes remain distinct: `DEVICE-OBSERVED` for Android/Linux
-runtime observations; `DEVICE-OBSERVED-AS-DT` for properties read from the
-device-exposed tree; `SOURCE-DOCUMENTED`/`SOURCE-VERIFIED` for identified
-source declarations; `INFERRED` for bounded deductions; and `UNKNOWN` where
-not established. A Device Tree declaration or Linux driver binding is not
-proof of bare-metal access, ownership, initialization, or functionality.
+runtime observations; `DEVICE-OBSERVED-AS-DT` for properties decoded from the
+recovered M1/D2 DTB; `SOURCE-DOCUMENTED`/`SOURCE-VERIFIED` for identified DTS
+source declarations; `UNVERIFIED` for D5's unsupported `0x1000` report;
+`INFERRED` for bounded deductions; and `UNKNOWN` where not established. The
+recovered binary is not present in this worktree, and this update did not
+independently inspect or rehash it. A Device Tree declaration or Linux driver
+binding is not proof of bare-metal access, ownership, initialization, or
+functionality. The recovered M1/D2 DTB does not establish the declaration in
+every possible runtime DTB.
 
 ## 5. Safety and authorization boundary
 
